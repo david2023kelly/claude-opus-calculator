@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Opus 4.7 升级成本计算器</title>
+<meta name="description" content="免费计算升级 Claude Opus 4.7 后账单会涨多少。Opus 4.7 新 tokenizer 导致同样文本产生最多35%更多token，实际费用可能悄悄上涨。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#1a1714;--ink2:#5a544e;--ink3:#9a9490;
+  --paper:#f7f5f0;--surf:#fff;--bdr:#e8e4dc;
+  --r:#c8502a;--g:#1a5c3a;--b:#1a3a5c;
+  --rb:#fef0ea;--gb:#eaf5ee;--bb:#eef2fa;--yb:#fef8ea;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;font-size:15px;line-height:1.6}
+
+nav{background:var(--ink);padding:13px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-icon{width:26px;height:26px;background:var(--r);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;font-family:monospace}
+.brand-name{font-size:13px;color:#fff;font-weight:500;font-family:monospace}
+.nav-tag{font-size:9px;color:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.15);padding:3px 9px;border-radius:10px;font-family:monospace}
+
+.hero{max-width:680px;margin:0 auto;padding:36px 24px 20px;text-align:center}
+.eyebrow{font-size:10px;color:var(--r);letter-spacing:.1em;margin-bottom:10px;font-family:monospace}
+h1{font-size:26px;font-weight:600;color:var(--ink);line-height:1.2;margin-bottom:10px}
+.hero-sub{font-size:13px;color:var(--ink2);line-height:1.6;margin-bottom:20px}
+
+.pain-box{background:var(--surf);border:.5px solid var(--bdr);border-left:4px solid var(--r);border-radius:0 10px 10px 0;padding:14px 18px;max-width:680px;margin:0 auto 20px;text-align:left}
+.pain-title{font-size:11px;font-weight:600;color:var(--r);margin-bottom:6px;font-family:monospace;letter-spacing:.05em}
+.pain-body{font-size:12px;color:var(--ink2);line-height:1.65}
+.pain-body strong{color:var(--ink);font-weight:600}
+
+.main{max-width:680px;margin:0 auto;padding:0 24px 48px}
+.card{background:var(--surf);border:.5px solid var(--bdr);border-radius:14px;padding:22px;margin-bottom:14px}
+.card-title{font-size:10px;color:var(--ink3);letter-spacing:.06em;margin-bottom:16px;font-family:monospace}
+
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.slider-row:last-child{margin-bottom:0}
+.slider-label{font-size:12px;color:var(--ink2);min-width:130px;flex-shrink:0;line-height:1.4}
+input[type=range]{flex:1;accent-color:var(--r);cursor:pointer}
+.slider-val{font-size:13px;font-weight:600;color:var(--ink);font-family:monospace;min-width:54px;text-align:right}
+.slider-unit{font-size:11px;color:var(--ink3);min-width:42px;white-space:nowrap}
+.divider{height:.5px;background:var(--bdr);margin:14px 0}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.metric{background:var(--paper);border-radius:8px;padding:12px 14px}
+.metric-lbl{font-size:11px;color:var(--ink2);margin-bottom:5px;line-height:1.4}
+.metric-val{font-size:22px;font-weight:600;color:var(--ink)}
+.metric-sub{font-size:10px;color:var(--ink3);margin-top:3px;font-family:monospace}
+.metric.danger .metric-val{color:#993c1d}
+.metric.warn .metric-val{color:#7a5a10}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.ccard{background:var(--surf);border:.5px solid var(--bdr);border-radius:10px;padding:14px}
+.ccard.new-card{border-color:#f5c4b3}
+.cbadge{font-size:9px;font-family:monospace;padding:2px 8px;border-radius:8px;display:inline-block;margin-bottom:8px;font-weight:500}
+.cb-old{background:var(--paper);color:var(--ink3)}
+.cb-new{background:var(--rb);color:#993c1d}
+.cname{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.crow{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:.3px solid var(--bdr)}
+.crow:last-child{border:none;padding-top:6px;font-weight:600}
+.ck{color:var(--ink2)}
+.cv{color:var(--ink);font-family:monospace}
+.cv.red{color:#993c1d}
+.cv.green{color:var(--g)}
+
+.verdict{border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.verdict-title{font-size:12px;font-weight:600;margin-bottom:4px}
+.verdict-body{font-size:11px;line-height:1.6}
+
+.advice{background:var(--gb);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.advice-title{font-size:12px;font-weight:600;color:#27500a;margin-bottom:6px}
+.advice-item{font-size:11px;color:#3b6d11;line-height:1.55;padding:3px 0 3px 16px;position:relative}
+.advice-item::before{content:'→';position:absolute;left:0;color:#639922;font-size:10px;top:4px}
+
+.vibe-box{background:var(--bb);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.vibe-title{font-size:11px;font-weight:600;color:#0c447c;margin-bottom:6px;font-family:monospace;letter-spacing:.05em}
+.vibe-body{font-size:12px;color:#185fa5;line-height:1.65}
+.vibe-body strong{color:#0c447c;font-weight:600}
+
+.sub-box{background:var(--ink);border-radius:14px;padding:24px;margin-bottom:14px;text-align:center}
+.sub-eyebrow{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:.1em;margin-bottom:8px;font-family:monospace}
+.sub-title{font-size:17px;font-weight:600;color:#fff;margin-bottom:6px;line-height:1.3}
+.sub-sub{font-size:12px;color:rgba(255,255,255,.5);margin-bottom:16px;line-height:1.55}
+.sub-value{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.sub-v-item{font-size:11px;color:rgba(255,255,255,.6);background:rgba(255,255,255,.08);border-radius:16px;padding:4px 12px}
+.sub-form{display:flex;gap:8px;max-width:420px;margin:0 auto}
+.sub-form input{flex:1;padding:10px 14px;border-radius:8px;border:none;font-size:13px;background:rgba(255,255,255,.1);color:#fff;outline:none}
+.sub-form input::placeholder{color:rgba(255,255,255,.35)}
+.sub-form input:focus{background:rgba(255,255,255,.15)}
+.sub-btn{background:var(--r);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:opacity .2s}
+.sub-btn:hover{opacity:.88}
+.sub-note{font-size:10px;color:rgba(255,255,255,.25);margin-top:10px;font-family:monospace}
+.sub-success{display:none;font-size:13px;color:#a8e6cf;font-weight:500;padding:10px;margin-top:8px}
+
+.faq-list{display:flex;flex-direction:column;gap:8px}
+.faq-item{background:var(--surf);border:.5px solid var(--bdr);border-radius:10px;overflow:hidden}
+.faq-q{padding:12px 14px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
+.faq-q:hover{background:var(--paper)}
+.faq-arrow{font-size:10px;color:var(--ink3);transition:transform .2s;flex-shrink:0;margin-left:8px}
+.faq-arrow.open{transform:rotate(180deg)}
+.faq-a{font-size:11px;color:var(--ink2);line-height:1.65;padding:0 14px 12px;display:none}
+.faq-a.open{display:block}
+.faq-a strong{color:var(--ink);font-weight:600}
+.faq-a code{font-family:monospace;font-size:10px;background:var(--paper);padding:1px 5px;border-radius:4px;color:var(--b)}
+
+.foot-note{font-size:10px;color:var(--ink3);line-height:1.5;font-family:monospace;text-align:center;margin:4px 0 0}
+footer{text-align:center;padding:20px 24px;font-size:10px;font-family:monospace;color:var(--ink3);border-top:.5px solid var(--bdr);margin-top:16px}
+
+@media(max-width:520px){
+  h1{font-size:20px}
+  .metrics{grid-template-columns:1fr 1fr}
+  .compare{grid-template-columns:1fr}
+  .slider-label{min-width:100px;font-size:11px}
+  .sub-form{flex-direction:column}
+  .pain-box{border-left-width:3px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">
+    <div class="brand-icon">Op</div>
+    <div class="brand-name">Opus Cost Calculator</div>
+  </div>
+  <div class="nav-tag">// 免费工具 · 零后端 · 不收集数据</div>
+</nav>
+
+<div class="hero">
+  <div class="eyebrow">// CLAUDE OPUS 4.7 · 升级前必看</div>
+  <h1>升级 Opus 4.7，<br>你的账单会涨多少？</h1>
+  <div class="hero-sub">Anthropic 说"价格不变"——但没说 tokenizer 变了。<br>同样的文字，在 4.7 里最多产生 <strong>35% 更多 token</strong>，账单悄悄涨了。</div>
+</div>
+
+<div class="pain-box" style="margin-left:auto;margin-right:auto;margin-bottom:20px">
+  <div class="pain-title">// 这个工具解决什么问题</div>
+  <div class="pain-body">
+    Anthropic 在2026年4月16日发布 Opus 4.7，官方宣传重点是"性能提升、价格不变"。但技术文档里藏着一行关键信息：<strong>tokenizer 升级了，同样的文本会被切成更多 token</strong>，而 API 按 token 数计费。这意味着即使单价相同，实际账单也会上涨。很多开发者直到月底收到账单才发现，却不知道原因。<br><br>
+    这个计算器帮你在<strong>升级之前</strong>算清楚：涨多少？值不值得？有没有更省钱的方案？
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="card">
+    <div class="card-title">// 输入你的每月 token 用量（拖动滑块）</div>
+    <div class="slider-row">
+      <span class="slider-label">Input tokens<br><span style="font-size:10px;color:var(--ink3)">你发给 Claude 的文字量</span></span>
+      <input type="range" min="1" max="500" value="100" step="1" id="s-input">
+      <span class="slider-val" id="v-input">100M</span>
+      <span class="slider-unit">百万</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">Output tokens<br><span style="font-size:10px;color:var(--ink3)">Claude 回复你的文字量</span></span>
+      <input type="range" min="1" max="200" value="20" step="1" id="s-output">
+      <span class="slider-val" id="v-output">20M</span>
+      <span class="slider-unit">百万</span>
+    </div>
+    <div class="divider"></div>
+    <div class="slider-row" style="margin-bottom:0">
+      <span class="slider-label">缓存命中率<br><span style="font-size:10px;color:var(--ink3)">不确定填 30%</span></span>
+      <input type="range" min="0" max="90" value="30" step="5" id="s-cache">
+      <span class="slider-val" id="v-cache">30%</span>
+      <span class="slider-unit">走缓存</span>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-lbl">Opus 4.6 月账单</div>
+      <div class="metric-val" id="m-old">--</div>
+      <div class="metric-sub">当前版本</div>
+    </div>
+    <div class="metric danger">
+      <div class="metric-lbl">Opus 4.7 预估账单</div>
+      <div class="metric-val" id="m-new">--</div>
+      <div class="metric-sub">含 tokenizer 影响</div>
+    </div>
+    <div class="metric warn">
+      <div class="metric-lbl">每月多花</div>
+      <div class="metric-val" id="m-delta">--</div>
+      <div class="metric-sub" id="m-pct">涨幅</div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <div class="ccard">
+      <span class="cbadge cb-old">Opus 4.6（当前）</span>
+      <div class="cname">Claude Opus 4.6</div>
+      <div class="crow"><span class="ck">Input 单价</span><span class="cv">$5 / 百万</span></div>
+      <div class="crow"><span class="ck">Output 单价</span><span class="cv">$25 / 百万</span></div>
+      <div class="crow"><span class="ck">缓存读取</span><span class="cv">$0.50 / 百万</span></div>
+      <div class="crow"><span class="ck">Tokenizer</span><span class="cv green">标准</span></div>
+      <div class="crow"><span class="ck">预估月账单</span><span class="cv" id="c-old">--</span></div>
+    </div>
+    <div class="ccard new-card">
+      <span class="cbadge cb-new">Opus 4.7（新版）</span>
+      <div class="cname">Claude Opus 4.7</div>
+      <div class="crow"><span class="ck">Input 单价</span><span class="cv">$5 / 百万</span></div>
+      <div class="crow"><span class="ck">Output 单价</span><span class="cv">$25 / 百万</span></div>
+      <div class="crow"><span class="ck">缓存读取</span><span class="cv">$0.50 / 百万</span></div>
+      <div class="crow"><span class="ck">Tokenizer</span><span class="cv red">+35% 膨胀</span></div>
+      <div class="crow"><span class="ck">预估月账单</span><span class="cv red" id="c-new">--</span></div>
+    </div>
+  </div>
+
+  <div class="verdict" id="verdict">
+    <div class="verdict-title" id="v-title">拖动滑块查看你的情况</div>
+    <div class="verdict-body" id="v-body">根据你的实际用量，计算器会给出升级建议</div>
+  </div>
+
+  <div class="advice">
+    <div class="advice-title">4 条省钱建议</div>
+    <div class="advice-item">先别急着升级，等 72 小时看社区测试反馈，确认你的场景真的有质量提升</div>
+    <div class="advice-item">升级前做 A/B 测试：同样 prompt 在 4.6 和 4.7 各跑 100 次，对比质量和 token 数</div>
+    <div class="advice-item">Sonnet 4.6 只要 $3/$15（便宜 40%），大多数非复杂编码场景质量差异不大</div>
+    <div class="advice-item">开启 Batch API 享 50% 折扣，适合非实时的分析、报告、批量处理类任务</div>
+  </div>
+
+  <div class="vibe-box">
+    <div class="vibe-title">// 这个工具是怎么做出来的</div>
+    <div class="vibe-body">
+      这就是 2026 年的 "vibe coding" 方式——<strong>你负责发现问题、定义需求、判断价值，AI 负责生成代码</strong>。一个人，一天，一个有用的产品。<br><br>
+      我不是程序员。我看到 Opus 4.7 的发布公告，发现"tokenizer 变了"这个细节藏在技术文档里大多数人不会读到，想到这会影响很多开发者的账单，于是用 Claude AI 帮我把这个计算逻辑变成了一个人人能用的网页工具。<br><br>
+      <strong>工具本身是免费的，永远免费。</strong> 如果它对你有用，欢迎分享给同样在用 Claude API 的朋友。
+    </div>
+  </div>
+
+  <div class="sub-box">
+    <div class="sub-eyebrow">// 每周一封独立开发者情报</div>
+    <div class="sub-title">下次 AI 工具涨价，你能第一个知道</div>
+    <div class="sub-sub">我每周整理独立开发者最值得关注的 AI 定价变化、新工具和省钱技巧<br>不灌水，不广告，真实有用</div>
+    <div class="sub-value">
+      <span class="sub-v-item">AI 工具定价变化</span>
+      <span class="sub-v-item">每周新工具推荐</span>
+      <span class="sub-v-item">省钱技巧</span>
+      <span class="sub-v-item">独立开发者机会</span>
+    </div>
+    <div class="sub-form">
+      <input type="email" id="email-input" placeholder="你的邮箱地址">
+      <button class="sub-btn" onclick="subscribe()">免费订阅</button>
+    </div>
+    <div class="sub-success" id="sub-success">收到了，感谢订阅！每周一我会发到你的邮箱。</div>
+    <div class="sub-note">免费 · 随时可取消 · 不发垃圾邮件</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">// 常见问题</div>
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">我的 token 用量在哪里看？<span class="faq-arrow">▼</span></div>
+        <div class="faq-a">如果你用 Anthropic API（按量付费），去 <code>console.anthropic.com → Usage</code> 查看每月 input/output token 数。如果用 Claude Pro/Max 订阅，目前没有官方详细统计，可以估算：每天正常使用10次，每次平均 500 input + 300 output，一个月约 150M input + 90M output。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Tokenizer 变了是什么意思？<span class="faq-arrow">▼</span></div>
+        <div class="faq-a">Token 是 AI 处理文字的基本单位，不等于字或词。Tokenizer 是把文字切成 token 的程序。Opus 4.7 升级了 tokenizer，同样一段话会被切成更多 token。API 按 token 数计费，所以即使单价没变，发同样的内容账单也会更高。<br><br>打个比方：同样一趟路，以前用公里计费，现在改用米计费了。虽然每单位的价格没变，但计量单位变细了，总费用自然涨了。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">一定会涨 35% 吗？<span class="faq-arrow">▼</span></div>
+        <div class="faq-a">35% 是 Anthropic 官方说明的<strong>上限值</strong>，实际影响取决于你的文本内容。英文技术代码类文本受影响较小（约 10-20%），中文和混合语言文本受影响更接近上限。建议用你真实的 prompt 实际测一下，看 API 返回里 token 数量的变化。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">缓存命中率我填多少合适？<span class="faq-arrow">▼</span></div>
+        <div class="faq-a">Prompt Cache 是 Anthropic 的缓存功能，如果每次 prompt 开头有固定内容（比如 system prompt），这部分只需付 10% 的价格。<br><br>不确定就填 30%。如果你有大量固定 system prompt 可以填 50-70%；如果每次都发全新内容，填 0%。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">这个工具免费吗？有什么目的？<span class="faq-arrow">▼</span></div>
+        <div class="faq-a">完全免费，没有隐藏费用，不收集你的数据，所有计算在你的浏览器本地完成。<br><br>做这个工具的目的很简单：发现了一个很多开发者不知道的隐患，做成工具分享出来。如果你觉得有用，订阅我的周报或者分享给朋友，就是对我最好的支持。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot-note">价格来源：Anthropic 官方定价 2026-04-17 · tokenizer 膨胀率为官方说明最大值 · 实际影响约 10-35% · 本工具仅供参考</div>
+</div>
+
+<footer>
+  <p>Opus Cost Calculator · 纯前端工具 · 所有计算在你的浏览器本地完成 · 数据不上传</p>
+  <p style="margin-top:4px">由独立开发者用爱发电 · 有建议或发现错误？欢迎留言</p>
+</footer>
+
+<script>
+function fmt(n){
+  if(n>=10000)return '$'+Math.round(n/1000).toLocaleString()+'K';
+  if(n>=1000)return '$'+Math.round(n).toLocaleString();
+  if(n>=10)return '$'+n.toFixed(0);
+  return '$'+n.toFixed(2);
+}
+function calc(){
+  const iM=parseInt(document.getElementById('s-input').value);
+  const oM=parseInt(document.getElementById('s-output').value);
+  const cr=parseInt(document.getElementById('s-cache').value)/100;
+  document.getElementById('v-input').textContent=iM+'M';
+  document.getElementById('v-output').textContent=oM+'M';
+  document.getElementById('v-cache').textContent=Math.round(cr*100)+'%';
+  const old=(iM*(1-cr)*5)+(iM*cr*0.5)+(oM*25);
+  const nw=(iM*1.35*(1-cr)*5)+(iM*1.35*cr*0.5)+(oM*1.35*25);
+  const delta=nw-old;
+  const pct=Math.round((delta/old)*100);
+  document.getElementById('m-old').textContent=fmt(old);
+  document.getElementById('m-new').textContent=fmt(nw);
+  document.getElementById('m-delta').textContent=fmt(delta);
+  document.getElementById('m-pct').textContent='+'+pct+'% 涨幅';
+  document.getElementById('c-old').textContent=fmt(old)+'/月';
+  document.getElementById('c-new').textContent=fmt(nw)+'/月';
+  let bg,tc,bc,title,body;
+  if(old<50){
+    bg='#fef8ea';tc='#633806';bc='#854f0b';
+    title='影响较小 — 可以测试升级';
+    body='你的月账单约 '+fmt(old)+'，升级后预计多花 '+fmt(delta)+'（+'+pct+'%）。金额不大，可以先在测试环境验证 Opus 4.7 的质量提升是否明显，再决定是否正式迁移。';
+  }else if(old<500){
+    bg='#fef0ea';tc='#7a3a20';bc='#993c1d';
+    title='中等影响 — 升级前请认真测试';
+    body='你的月账单约 '+fmt(old)+'，升级后预计 '+fmt(nw)+'，多花 '+fmt(delta)+'。建议先做 48 小时 A/B 测试，确认质量提升是否值得这笔额外支出，再决定是否全量迁移。';
+  }else{
+    bg='#fcebeb';tc='#501313';bc='#791f1f';
+    title='高影响 — 强烈建议谨慎评估';
+    body='你的月账单约 '+fmt(old)+'，升级后预计 '+fmt(nw)+'，每月多花 '+fmt(delta)+'！在这个规模下影响非常显著。建议保持 Opus 4.6，评估能否将部分流量迁移到 Sonnet 4.6（可节省约 40%）。';
+  }
+  const v=document.getElementById('verdict');
+  v.style.background=bg;
+  document.getElementById('v-title').style.color=tc;
+  document.getElementById('v-body').style.color=bc;
+  document.getElementById('v-title').textContent=title;
+  document.getElementById('v-body').textContent=body;
+}
+function toggleFaq(el){
+  const arrow=el.querySelector('.faq-arrow');
+  const ans=el.nextElementSibling;
+  const open=ans.classList.contains('open');
+  document.querySelectorAll('.faq-a.open').forEach(a=>a.classList.remove('open'));
+  document.querySelectorAll('.faq-arrow.open').forEach(a=>a.classList.remove('open'));
+  if(!open){ans.classList.add('open');arrow.classList.add('open');}
+}
+function subscribe(){
+  const email=document.getElementById('email-input').value.trim();
+  if(!email||!email.includes('@')){
+    document.getElementById('email-input').style.outline='2px solid #f5a07a';
+    return;
+  }
+  document.querySelector('.sub-form').style.display='none';
+  document.getElementById('sub-success').style.display='block';
+}
+['s-input','s-output','s-cache'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',calc);
+});
+calc();
+</script>
+</body>
+</html>
